@@ -1,0 +1,120 @@
+---
+sidebar_position: 1
+title: Spring Boot
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Spring Boot
+
+Add the starter and `SenmlPack` works in your controllers, REST clients and OpenAPI documents. No configuration, no
+beans to declare.
+
+<Tabs groupId="build-tool">
+<TabItem value="gradle" label="Gradle" default>
+
+```kotlin
+implementation("io.github.jsenml:jsenml-spring-boot-starter:0.2.0")
+implementation("org.springframework.boot:spring-boot-starter-jackson")
+```
+
+</TabItem>
+<TabItem value="maven" label="Maven">
+
+```xml
+<dependency>
+  <groupId>io.github.jsenml</groupId>
+  <artifactId>jsenml-spring-boot-starter</artifactId>
+  <version>0.2.0</version>
+</dependency>
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-jackson</artifactId>
+</dependency>
+```
+
+</TabItem>
+</Tabs>
+
+The starter does not bring Spring Boot, so add `spring-boot-starter-jackson` yourself, or any starter that includes it,
+e.g. `spring-boot-starter-webmvc`.
+
+## Manage versions with the BOM
+
+`jsenml-spring-boot-bom` manages the versions of the JSenML modules, so they are added without versions. It does not
+manage Spring Boot.
+
+<Tabs groupId="build-tool">
+<TabItem value="gradle" label="Gradle" default>
+
+```kotlin
+implementation(platform("io.github.jsenml:jsenml-spring-boot-bom:0.2.0"))
+implementation("io.github.jsenml:jsenml-spring-boot-starter")
+implementation("io.github.jsenml:jsenml-cbor-jackson") // if you need CBOR
+```
+
+</TabItem>
+<TabItem value="maven" label="Maven">
+
+```xml
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>io.github.jsenml</groupId>
+      <artifactId>jsenml-spring-boot-bom</artifactId>
+      <version>0.2.0</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+```
+
+</TabItem>
+</Tabs>
+
+## Use packs in controllers
+
+```java
+@RestController
+@RequestMapping("/packs")
+class PackController {
+
+    @PostMapping(consumes = SenmlJsonCodec.MEDIA_TYPE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void add(@RequestBody SenmlPack pack) {
+        store.add(pack.resolve());
+    }
+
+    @GetMapping(produces = {SenmlJsonCodec.MEDIA_TYPE, SenmlCborCodec.MEDIA_TYPE})
+    SenmlPack all() {
+        return store.all();
+    }
+}
+```
+
+The client chooses the format with `Accept`, the device with `Content-Type`.
+
+## Switch on more
+
+The starter brings Jackson and SenML JSON. The rest lights up when you add it to the classpath:
+
+| Add | You get |
+|---|---|
+| `jsenml-cbor-jackson` | `application/senml+cbor` in Spring MVC and `RestClient` |
+| `jsenml-json-gson` | SenML in Boot's `Gson`, next to `spring-boot-starter-gson` |
+| springdoc-openapi | `SenmlPack` and `SenmlRecord` documented in their real SenML shape |
+
+:::tip
+Prefer to avoid Jackson altogether? Use `jsenml-spring-boot-autoconfigure` instead of the starter and add the backends you
+want.
+:::
+
+## Where next
+
+- [HTTP](./http.md) - what MVC, `RestClient`, WebFlux and `WebClient` support, and the one bit of setup WebFlux CBOR
+  needs.
+- [OpenAPI](./openapi.md) - SenML schemas in Swagger UI.
+- [Customize](./customize.md) - switch parts off, replace them, test slices.
+- [Examples](./examples.md) - runnable apps: REST, WebFlux, Kafka, RabbitMQ.

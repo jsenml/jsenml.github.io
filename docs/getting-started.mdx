@@ -1,0 +1,127 @@
+---
+sidebar_position: 2
+title: Getting started
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Getting started
+
+Five minutes from nothing to a pack on the wire and back.
+
+## 1. Add JSenML
+
+<Tabs groupId="stack">
+<TabItem value="spring" label="Spring Boot" default>
+
+```kotlin
+implementation("org.springframework.boot:spring-boot-starter-jackson")
+implementation("io.github.jsenml:jsenml-spring-boot-starter:0.2.0")
+```
+
+The starter includes the Jackson backend of JSenML, not Spring Boot, so ensure `spring-boot-starter-jackson` yourself,
+**or any starter that includes it**, e.g. `spring-boot-starter-webmvc` or `spring-boot-starter-webflux`.
+Skip to [Spring Boot](./spring/overview.mdx) for the rest.
+
+</TabItem>
+<TabItem value="jackson" label="Jackson">
+
+```kotlin
+implementation("io.github.jsenml:jsenml-json-jackson:0.1.0")
+implementation("io.github.jsenml:jsenml-cbor-jackson:0.1.0") // if you need CBOR
+```
+
+</TabItem>
+<TabItem value="gson" label="Gson">
+
+```kotlin
+implementation("io.github.jsenml:jsenml-json-gson:0.1.0")
+```
+
+Gson has no CBOR support, so this is JSON only.
+
+</TabItem>
+<TabItem value="maven" label="Maven">
+
+```xml
+<dependency>
+  <groupId>io.github.jsenml</groupId>
+  <artifactId>jsenml-json-jackson</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+Swap the artifact for `jsenml-cbor-jackson` or `jsenml-json-gson` as above.
+
+</TabItem>
+</Tabs>
+
+:::tip Already have a configured mapper?
+[Plug into JsonMapper and Gson](./plug-into-jsonmapper-and-gson.mdx) shows how to add SenML to the one you have.
+:::
+
+## 2. Build a pack
+
+```java
+SenmlPack pack =
+    SenmlPack.of(
+        SenmlRecord.builder()
+            .baseName("urn:dev:ow:10e2073a01080063:")
+            .name("voltage")
+            .unit("V")
+            .value(120.1)
+            .build());
+```
+
+Packs and records are immutable. Need a variation? `record.toBuilder().value(121.0).build()`.
+
+## 3. Send it
+
+```java
+String json = SenmlJson.toJson(pack);
+byte[] cbor = SenmlCbor.toCbor(pack);
+```
+
+## 4. Read what you received
+
+```java
+SenmlPack received = SenmlJson.fromJson(json);
+
+for (SenmlRecord record : received.resolve()) {
+    store.save(record.getName(), record.getTime(), record.getValue());
+}
+```
+
+`resolve()` is the step that makes a pack usable. Devices send shorthand (a shared name prefix, times relative to a
+base); `resolve()` expands it so every record stands on its own.
+
+## 5. Handle bad packs
+
+Malformed input and packs that break SenML rules are two different failures:
+
+```java
+try {
+    SenmlPack pack = SenmlJson.fromJson(body);
+    pack.resolve();
+} catch (SenmlCodecException e) {
+    // not valid SenML JSON at all
+} catch (SenmlViolationException e) {
+    for (SenmlViolation violation : e.getViolations()) {
+        log.warn("record {}: {}", violation.getRecordIndex(), violation.getReason());
+    }
+}
+```
+
+:::tip
+`getViolations()` lists every problem in the pack, so you can send the device one complete error report instead of
+making it fix them one by one.
+:::
+
+## Where next
+
+- [Build packs](./guides/build-packs.md) - every field, extensions, collecting from streams.
+- [Receive packs](./guides/receive-packs.md) - what `resolve()` does and how to tune it.
+- [Encode and decode](./guides/encode-decode.md) - streams, reusable codecs, media types.
+- [Plug into JsonMapper and Gson](./plug-into-jsonmapper-and-gson.mdx) - SenML in your own mappers and classes.
+- [Spring Boot](./spring/overview.mdx) - packs as controller parameters.

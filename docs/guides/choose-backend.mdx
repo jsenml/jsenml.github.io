@@ -1,0 +1,47 @@
+---
+sidebar_position: 4
+title: Choose a backend
+---
+
+# Choose a backend
+
+A backend teaches JSenML to use your serialization library. Pick the one you already have; the code you write does not
+change.
+
+| Library | Artifacts | JSON | CBOR |
+|---|---|---|---|
+| **Jackson** | `jsenml-json-jackson`, `jsenml-cbor-jackson` | yes | yes |
+| **Gson** | `jsenml-json-gson` | yes | no |
+| **Jackson 2** (legacy) | `jsenml-json-jackson2`, `jsenml-cbor-jackson2` | yes | yes |
+
+```kotlin
+implementation("io.github.jsenml:jsenml-json-jackson:0.1.0")
+```
+
+:::note
+Jackson 2 is for applications that have not moved to Jackson yet. It produces identical output and is removed when
+Jackson 2 is no longer maintained.
+:::
+
+## Which one wins?
+
+With one backend on the classpath, that is the one. With several, JSenML prefers Jackson, then Jackson 2, then Gson. Take
+control by name:
+
+```java
+SenmlJsonCodec json = SenmlJson.jsonCodec("gson");
+SenmlCborCodec cbor = SenmlCbor.cborCodec("jackson2");
+```
+
+Names are `jackson`, `jackson2` and `gson`.
+
+## Use your own mapper
+
+Already have a configured `JsonMapper` or `Gson`? See [Plug into JsonMapper and Gson](../plug-into-jsonmapper-and-gson.mdx).
+
+## Going deeper
+
+Each backend has a page on the wiki of its repository:
+[Jackson](https://github.com/jsenml/jsenml-jackson/wiki), [Jackson 2](https://github.com/jsenml/jsenml-jackson2/wiki),
+[Gson](https://github.com/jsenml/jsenml-gson/wiki). Missing your library?
+[Writing a Backend](https://github.com/jsenml/jsenml-facade/wiki/Writing-a-Backend) shows how to add one.

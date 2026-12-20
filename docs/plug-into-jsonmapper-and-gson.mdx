@@ -1,0 +1,121 @@
+---
+sidebar_position: 3
+title: Plug into JsonMapper and Gson
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Plug into JsonMapper and Gson
+
+You already have a configured `JsonMapper`, `Gson` or Spring Boot application. JSenML plugs into it in one line, and
+`SenmlPack` and `SenmlRecord` then behave like any other type you serialize.
+
+<Tabs groupId="library">
+<TabItem value="jackson" label="Jackson" default>
+
+Add `jsenml-json-jackson` (and `jsenml-cbor-jackson` for CBOR), then register the module on your mapper:
+
+```java
+JsonMapper jsonMapper = JsonMapper.builder()
+    .addModule(new SenmlJsonJacksonModule())
+    .build();
+
+SenmlPack pack = jsonMapper.readValue(json, SenmlPack.class);
+String text = jsonMapper.writeValueAsString(pack);
+```
+
+CBOR has its own module for its own mapper:
+
+```java
+CBORMapper cborMapper = CBORMapper.builder()
+    .addModule(new SenmlCborJacksonModule())
+    .build();
+```
+
+:::warning
+`findAndAddModules()` discovers only the JSON module. Register the CBOR module by hand, and never on a JSON mapper (or the
+other way round), or you get the wrong representation.
+:::
+
+</TabItem>
+<TabItem value="gson" label="Gson">
+
+Add `jsenml-json-gson`, then register the type adapter factory on your `GsonBuilder`:
+
+```java
+Gson gson = new GsonBuilder()
+    .registerTypeAdapterFactory(new SenmlTypeAdapterFactory())
+    .create();
+
+SenmlPack pack = gson.fromJson(json, SenmlPack.class);
+String text = gson.toJson(pack);
+```
+
+</TabItem>
+<TabItem value="jackson2" label="Jackson 2">
+
+Add `jsenml-json-jackson2` (and `jsenml-cbor-jackson2` for CBOR). The classes mirror the Jackson ones, in the packages
+`io.github.jsenml.json.jackson2` and `io.github.jsenml.cbor.jackson2`:
+
+```java
+ObjectMapper jsonMapper = JsonMapper.builder()
+    .addModule(new SenmlJsonJacksonModule())
+    .build();
+
+SenmlPack pack = jsonMapper.readValue(json, SenmlPack.class);
+```
+
+```java
+ObjectMapper cborMapper = CBORMapper.builder()
+    .addModule(new SenmlCborJacksonModule())
+    .build();
+```
+
+The same rule applies: `findAndAddModules()` finds only the JSON module.
+
+</TabItem>
+<TabItem value="spring" label="Spring Boot">
+
+With the starter there is nothing to do: Boot's `JsonMapper` (and `CBORMapper`, and `Gson` when you use it) already know
+SenML. See [Spring Boot](./spring/overview.mdx).
+
+If you define your own `JsonMapper`, `CBORMapper` or `Gson` bean instead of using Boot's, register the module or factory
+on it as in the other tabs. Boot's customizers apply only to the mappers Boot builds.
+
+</TabItem>
+</Tabs>
+
+## SenML inside your own classes
+
+Once the mapper knows SenML, a pack is just a field:
+
+```java
+record Report(String deviceId, SenmlPack measurements) {}
+
+String json = mapper.writeValueAsString(new Report("sensor-1", pack));
+// {"deviceId":"sensor-1","measurements":[{"n":"temp","u":"Cel","v":23.1}]}
+```
+
+`measurements` is written and read as a SenML array. Use your usual annotations and settings around it.
+
+## Or let JSenML wrap your mapper
+
+If you want `SenmlJson.toJson(pack)`-style calls but with your configured mapper, give it to a codec. JSenML adds SenML
+support to a copy and never changes yours:
+
+```java
+SenmlJsonCodec json = new JacksonSenmlJsonCodec(myJsonMapper);
+SenmlCborCodec cbor = new JacksonSenmlCborCodec(myCborMapper);
+SenmlJsonCodec gson = new GsonSenmlJsonCodec(myGson);
+```
+
+Codecs are thread-safe, keep one in a field. [Encode and decode](./guides/encode-decode.md) shows what you can do with it.
+
+## Which one should I pick?
+
+| You want | Use |
+|---|---|
+| `SenmlPack` as a field or parameter in code that already uses your mapper | register the module or factory |
+| A standalone `encode`/`decode` that follows your mapper settings | wrap the mapper in a codec |
+| Just to read and write packs, no existing setup | [`SenmlJson`](./guides/encode-decode.md) and `SenmlCbor` |
