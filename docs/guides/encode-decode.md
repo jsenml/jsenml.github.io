@@ -46,8 +46,8 @@ try (Reader reader = Files.newBufferedReader(path)) {
 Codecs know their content type, handy for HTTP and messaging:
 
 ```java
-SenmlJsonCodec.MEDIA_TYPE // application/senml+json
-SenmlCborCodec.MEDIA_TYPE // application/senml+cbor
+SenmlJson.MEDIA_TYPE // application/senml+json
+SenmlCbor.MEDIA_TYPE // application/senml+cbor
 ```
 
 ## Errors

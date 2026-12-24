@@ -18,7 +18,7 @@ With `jsenml-cbor-jackson` on the classpath a SenML CBOR message converter is ad
 SenML packs and records, so other types are not affected.
 
 ```java
-@GetMapping(produces = {SenmlJsonCodec.MEDIA_TYPE, SenmlCborCodec.MEDIA_TYPE})
+@GetMapping(produces = {SenmlJson.MEDIA_TYPE, SenmlCbor.MEDIA_TYPE})
 SenmlPack all() { ... }
 ```
 
@@ -37,7 +37,7 @@ and only accept `application/cbor`, and Spring's CBOR encoder refuses single val
 ```kotlin
 @Bean
 fun senmlCodecCustomizer(cborMapper: CBORMapper) = CodecCustomizer {
-    val senmlCbor = MediaType.parseMediaType(SenmlCborCodec.MEDIA_TYPE)
+    val senmlCbor = MediaType.parseMediaType(SenmlCbor.MEDIA_TYPE)
     it.customCodecs().register(JacksonCborDecoder(cborMapper, senmlCbor))
     it.customCodecs().register(SingleValueCborEncoder(cborMapper, senmlCbor))
 }
