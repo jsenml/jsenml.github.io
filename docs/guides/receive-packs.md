@@ -57,30 +57,18 @@ try {
     return pack.resolve();
 } catch (SenmlViolationException e) {
     for (SenmlViolation violation : e.getViolations()) {
-        log.warn("record {}: {}", violation.getRecordIndex(), violation.getReason());
+        log.warn("record {}: {}", violation.getRecordIndex(), violation.getMessage());
     }
     throw new BadRequestException(e.getViolations());
 }
 ```
 
-`getReason()` of a violation is one of:
+It checks that every record has a valid name, at most one value, a value or a sum, finite numbers and no mandatory
+extension you did not accept.
 
-| Reason | Rule broken |
-|---|---|
-| `resolved name empty or contains invalid characters` | the name must match `[A-Za-z0-9][A-Za-z0-9-:./_]*` |
-| `more than one value field` | a record has at most one of `v`, `vs`, `vb`, `vd` |
-| `no value field (v, vs, vb, vd) and no sum (s)` | a record has a value field or a sum |
-| `resolved value not finite` | the value overflowed after adding the base value |
-| `resolved sum not finite` | the sum overflowed after adding the base sum |
-| `resolved time not finite` | the time overflowed after adding the base time |
-| `mandatory extension '<name>' not supported` | the extension is not accepted, see [Mandatory extensions](#mandatory-extensions) |
-
-The texts are meant for people, not for parsing.
-
-:::warning[A record with only base fields is rejected]
+:::warning A record with only base fields is rejected
 Some devices open a pack with a record that carries only `bn` and `bt`. RFC 8428 requires a value or a sum in every
-record, so `resolve()` reports `no value field (v, vs, vb, vd) and no sum (s)`. Move the base fields into the first
-record that has a value.
+record, so `resolve()` reports `no value field (v, vs, vb, vd) and no sum (s)`. Move the base fields into the first record that has a value.
 :::
 
 ## Chronological order

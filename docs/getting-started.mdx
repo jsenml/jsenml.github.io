@@ -108,7 +108,7 @@ try {
     // not valid SenML JSON at all
 } catch (SenmlViolationException e) {
     for (SenmlViolation violation : e.getViolations()) {
-        log.warn("record {}: {}", violation.getRecordIndex(), violation.getReason());
+        log.warn("record {}: {}", violation.getRecordIndex(), violation.getMessage());
     }
 }
 ```
